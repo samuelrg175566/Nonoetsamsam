@@ -1,0 +1,1651 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#F4D4DC" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Nono & Samsam" />
+  <title>Le monde de Nono et Samsam ❤️</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            rosePoudre: '#F4D4DC',
+            roseSoft: '#FBECEF',
+            roseDeep: '#C96F86',
+            creme: '#FAF6F0',
+            cremeCard: '#FFFFFF',
+            ink: '#4A3B3E',
+            inkSoft: '#7D6A6E'
+          },
+          fontFamily: {
+            serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+            sans: ['Nunito', 'system-ui', 'sans-serif']
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    * { -webkit-tap-highlight-color: transparent; }
+    body {
+      background-color: var(--bg-color, #FAF6F0);
+      color: #4A3B3E;
+      font-family: 'Nunito', sans-serif;
+      overscroll-behavior-y: none;
+    }
+    .font-title { font-family: 'Cormorant Garamond', Georgia, serif; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .fade-in { animation: fadeIn 0.25s ease-out; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .heart-pulse { animation: pulse 2s infinite; }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.12); }
+    }
+    .safe-bottom { padding-bottom: max(0.75rem, env(safe-area-inset-bottom)); }
+    .card-soft {
+      background: var(--card-color, #FFFFFF);
+      border: 1px solid #F0DFE3;
+      box-shadow: 0 6px 20px rgba(201, 111, 134, 0.08);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ÉCRAN DE CONNEXION OBLIGATOIRE -->
+  <div id="auth-screen" class="fixed inset-0 z-50 bg-creme flex flex-col items-center justify-center p-6 text-center">
+    <div class="max-w-sm w-full card-soft rounded-3xl p-7 fade-in">
+      <div class="text-4xl heart-pulse mb-2">❤️</div>
+      <h1 class="font-title text-4xl font-bold text-ink leading-tight">Le monde de<br/>Nono & Samsam</h1>
+      <p class="text-xs text-inkSoft mt-1.5 mb-5">Connexion privée · Espace sécurisé à deux</p>
+
+      <form id="login-form" onsubmit="handleLogin(event)" class="space-y-3 text-left">
+        <div>
+          <label class="block text-xs font-bold text-ink mb-1">Adresse e-mail</label>
+          <input id="login-email" type="email" required autocomplete="email" placeholder="ton.email@exemple.com"
+            class="w-full rounded-xl border border-rosePoudre px-3.5 py-2.5 text-sm bg-creme/50 focus:outline-none focus:border-roseDeep" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-ink mb-1">Mot de passe</label>
+          <input id="login-password" type="password" required autocomplete="current-password" placeholder="••••••••"
+            class="w-full rounded-xl border border-rosePoudre px-3.5 py-2.5 text-sm bg-creme/50 focus:outline-none focus:border-roseDeep" />
+        </div>
+        <p id="auth-error" class="text-xs font-semibold text-roseDeep hidden"></p>
+        <button id="login-btn" type="submit"
+          class="w-full py-3 rounded-2xl bg-roseDeep hover:opacity-95 transition font-bold text-white text-sm shadow-sm">
+          Se connecter
+        </button>
+      </form>
+
+      <p class="text-[11px] text-inkSoft mt-5 leading-relaxed">
+        Chaque personne utilise son propre compte.<br/>Les pages du journal privé restent confidentielles.
+      </p>
+    </div>
+  </div>
+
+  <!-- APPLICATION PRINCIPALE (MASQUÉE TANT QUE NON CONNECTÉ) -->
+  <div id="app-shell" class="hidden min-h-screen flex flex-col">
+    <header class="sticky top-0 z-30 bg-creme/90 backdrop-blur-md border-b border-rosePoudre/60 px-4 py-3">
+      <div class="max-w-lg mx-auto flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="text-xl heart-pulse">💗</span>
+          <div>
+            <h1 class="font-title text-xl font-bold leading-none text-ink">Nono & Samsam</h1>
+            <p id="header-subtitle" class="text-[11px] text-inkSoft mt-0.5">Notre monde</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <div class="flex items-center gap-1.5 bg-white border border-rosePoudre px-2.5 py-1 rounded-full text-xs font-bold text-ink shadow-sm">
+            <span id="current-user-emoji">🌸</span>
+            <span id="current-user-name">Compte</span>
+          </div>
+          <button onclick="openSettingsModal()" title="Paramètres" class="w-8 h-8 rounded-full bg-white border border-rosePoudre flex items-center justify-center text-sm shadow-sm">
+            ⚙️
+          </button>
+          <button onclick="handleLogout()" title="Se déconnecter" class="w-8 h-8 rounded-full bg-white border border-rosePoudre flex items-center justify-center text-xs font-bold text-roseDeep shadow-sm">
+            ⎋
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-lg w-full mx-auto px-4 pt-4 pb-28">
+      <div id="tab-monde" class="tab-content fade-in"></div>
+      <div id="tab-agenda" class="tab-content hidden fade-in"></div>
+      <div id="tab-souvenirs" class="tab-content hidden fade-in"></div>
+      <div id="tab-cinema" class="tab-content hidden fade-in"></div>
+      <div id="tab-jeux" class="tab-content hidden fade-in"></div>
+      <div id="tab-alphadate" class="tab-content hidden fade-in"></div>
+      <div id="tab-messages" class="tab-content hidden fade-in"></div>
+      <div id="tab-journal" class="tab-content hidden fade-in"></div>
+    </main>
+
+    <nav class="fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-rosePoudre safe-bottom">
+      <div class="max-w-lg mx-auto flex overflow-x-auto no-scrollbar px-2 pt-2 gap-1" id="bottom-nav"></div>
+    </nav>
+  </div>
+
+  <!-- MODALE PARAMÈTRES & PROFILS -->
+  <div id="settings-modal" class="fixed inset-0 z-50 hidden bg-black/30 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-creme w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-6 max-h-[85vh] overflow-y-auto shadow-xl">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="font-title text-2xl font-bold">Paramètres & Profils</h2>
+        <button onclick="closeSettingsModal()" class="w-8 h-8 rounded-full bg-white border border-rosePoudre flex items-center justify-center">✕</button>
+      </div>
+      <div id="settings-content" class="space-y-4"></div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 hidden bg-ink text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg"></div>
+
+  <script>
+    // =========================================================================
+    // CONFIGURATION SUPABASE (URL + CLÉ PUBLIABLE UNIQUEMENT)
+    // =========================================================================
+    const SUPABASE_URL = 'https://xmylqkzbpafgivocukwf.supabase.co';
+    const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_NfkH_LHXr1RkYJ9WvtTwEQ_IdCBqh-o';
+
+    let sbClient = null;
+    try {
+      if (window.supabase && typeof window.supabase.createClient === 'function') {
+        sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+          auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+        });
+      }
+    } catch (err) {
+      console.error('Erreur initialisation Supabase:', err);
+    }
+
+    // =========================================================================
+    // CONSTANTES & 128 ŒUVRES MARVEL EXACTES (17 CATÉGORIES)
+    // =========================================================================
+    const START_DATE = new Date(2025, 3, 10); // 10 avril 2025
+
+    const TABS = [
+      { id: 'monde', label: 'Monde', icon: '🏡', full: 'Notre monde' },
+      { id: 'agenda', label: 'Agenda', icon: '📅', full: 'Notre agenda' },
+      { id: 'souvenirs', label: 'Souvenirs', icon: '📸', full: 'Nos souvenirs' },
+      { id: 'cinema', label: 'Cinéma', icon: '🍿', full: 'Notre cinéma' },
+      { id: 'jeux', label: 'Jeux', icon: '🎲', full: 'Nos jeux' },
+      { id: 'alphadate', label: 'AlphaDate', icon: '🔤', full: 'AlphaDate A-Z' },
+      { id: 'messages', label: 'Messages', icon: '💌', full: 'Nos messages' },
+      { id: 'journal', label: 'Journal', icon: '📖', full: 'Notre journal' }
+    ];
+
+    const MARVEL_CATEGORIES = [
+      { name: "1. BLADE", items: [
+        [1, "Blade (1998)"], [2, "Blade II (2002)"], [3, "Blade: Trinity (2004)"]
+      ]},
+      { name: "2. DAREDEVIL & ELEKTRA", items: [
+        [4, "Daredevil (2003)"], [5, "Elektra (2005)"]
+      ]},
+      { name: "3. HULK", items: [
+        [6, "Hulk (2003)"]
+      ]},
+      { name: "4. LES QUATRE FANTASTIQUES", items: [
+        [7, "Les Quatre Fantastiques (2005)"], [8, "Les Quatre Fantastiques et le Surfer d’argent (2007)"], [9, "Les Quatre Fantastiques (2015)"]
+      ]},
+      { name: "5. GHOST RIDER", items: [
+        [10, "Ghost Rider (2007)"], [11, "Ghost Rider : L’Esprit de vengeance (2012)"]
+      ]},
+      { name: "6. PUNISHER", items: [
+        [12, "The Punisher (2004)"], [13, "Punisher: War Zone (2008)"]
+      ]},
+      { name: "7. SPIDER-MAN – TOBEY MAGUIRE", items: [
+        [14, "Spider-Man (2002)"], [15, "Spider-Man 2 (2004)"], [16, "Spider-Man 3 (2007)"]
+      ]},
+      { name: "8. SPIDER-MAN – ANDREW GARFIELD", items: [
+        [17, "The Amazing Spider-Man (2012)"], [18, "The Amazing Spider-Man 2 (2014)"]
+      ]},
+      { name: "9. X-MEN & DEADPOOL", items: [
+        [19, "X-Men (2000)"], [20, "X-Men 2 (2003)"], [21, "X-Men : L’Affrontement final (2006)"],
+        [22, "X-Men Origins: Wolverine (2009)"], [23, "X-Men : Le Commencement (2011)"], [24, "Wolverine : Le Combat de l’immortel (2013)"],
+        [25, "X-Men: Days of Future Past (2014)"], [26, "Deadpool (2016)"], [27, "X-Men: Apocalypse (2016)"],
+        [28, "Legion – Saison 1"], [29, "Logan (2017)"], [30, "The Gifted – Saison 1"],
+        [31, "Legion – Saison 2"], [32, "Deadpool 2 (2018)"], [33, "The Gifted – Saison 2"],
+        [34, "X-Men: Dark Phoenix (2019)"], [35, "Legion – Saison 3"], [36, "Les Nouveaux Mutants (2020)"]
+      ]},
+      { name: "10. UNIVERS SONY", items: [
+        [37, "Venom (2018)"], [38, "Venom: Let There Be Carnage (2021)"], [39, "Morbius (2022)"],
+        [40, "Madame Web (2024)"], [41, "Venom: The Last Dance (2024)"], [42, "Kraven the Hunter (2024)"]
+      ]},
+      { name: "11. MCU – PHASE 1", items: [
+        [43, "Iron Man (2008)"], [44, "L’Incroyable Hulk (2008)"], [45, "Iron Man 2 (2010)"],
+        [46, "Thor (2011)"], [47, "Captain America: First Avenger (2011)"], [48, "Avengers (2012)"]
+      ]},
+      { name: "12. MCU – PHASE 2", items: [
+        [49, "Iron Man 3 (2013)"], [50, "Agents of S.H.I.E.L.D. – Saison 1"], [51, "Thor : Le Monde des ténèbres (2013)"],
+        [52, "Captain America : Le Soldat de l’hiver (2014)"], [53, "Les Gardiens de la Galaxie (2014)"], [54, "Agents of S.H.I.E.L.D. – Saison 2"],
+        [55, "Agent Carter – Saison 1"], [56, "Avengers : L’Ère d’Ultron (2015)"], [57, "Daredevil – Saison 1"],
+        [58, "Ant-Man (2015)"], [59, "Jessica Jones – Saison 1"]
+      ]},
+      { name: "13. MCU – PHASE 3", items: [
+        [60, "Agent Carter – Saison 2"], [61, "Daredevil – Saison 2"], [62, "Captain America: Civil War (2016)"],
+        [63, "Luke Cage – Saison 1"], [64, "Doctor Strange (2016)"], [65, "Iron Fist – Saison 1"],
+        [66, "Les Gardiens de la Galaxie Vol. 2 (2017)"], [67, "Spider-Man: Homecoming (2017)"], [68, "The Defenders"],
+        [69, "The Punisher – Saison 1"], [70, "Thor: Ragnarok (2017)"], [71, "Jessica Jones – Saison 2"],
+        [72, "Luke Cage – Saison 2"], [73, "Avengers: Infinity War (2018)"], [74, "Ant-Man et la Guêpe (2018)"],
+        [75, "Iron Fist – Saison 2"], [76, "Daredevil – Saison 3"], [77, "The Punisher – Saison 2"],
+        [78, "Captain Marvel (2019)"], [79, "Avengers: Endgame (2019)"], [80, "Jessica Jones – Saison 3"],
+        [81, "Spider-Man: Far From Home (2019)"]
+      ]},
+      { name: "14. MCU – PHASE 4", items: [
+        [82, "WandaVision (2021)"], [83, "Falcon et le Soldat de l’hiver (2021)"], [84, "Loki – Saison 1 (2021)"],
+        [85, "Black Widow (2021)"], [86, "Shang-Chi et la Légende des Dix Anneaux (2021)"], [87, "Les Éternels (2021)"],
+        [88, "Hawkeye (2021)"], [89, "Spider-Man: No Way Home (2021)"], [90, "Moon Knight (2022)"],
+        [91, "Doctor Strange in the Multiverse of Madness (2022)"], [92, "Miss Marvel (2022)"], [93, "Thor: Love and Thunder (2022)"],
+        [94, "She-Hulk (2022)"], [95, "Werewolf by Night (2022)"], [96, "Black Panther: Wakanda Forever (2022)"],
+        [97, "Les Gardiens de la Galaxie : Joyeuses Fêtes (2022)"]
+      ]},
+      { name: "15. MCU – PHASE 5", items: [
+        [98, "Ant-Man et la Guêpe : Quantumania (2023)"], [99, "Les Gardiens de la Galaxie Vol. 3 (2023)"], [100, "Secret Invasion (2023)"],
+        [101, "Loki – Saison 2 (2023)"], [102, "The Marvels (2023)"], [103, "Echo (2024)"],
+        [104, "Deadpool & Wolverine (2024)"], [105, "Agatha All Along (2024)"], [106, "Captain America: Brave New World (2025)"],
+        [107, "Daredevil: Born Again – Saison 1 (2025)"], [108, "Thunderbolts* (2025)"], [109, "Ironheart (2025)"],
+        [110, "Les Quatre Fantastiques : Premiers pas (2025)"]
+      ]},
+      { name: "16. MCU – PHASE 6", items: [
+        [111, "Wonder Man (2026)"], [112, "Daredevil: Born Again – Saison 2 (2026)"], [113, "The Punisher: One Last Kill (2026)"],
+        [114, "Spider-Man: Brand New Day (2026)"], [115, "VisionQuest (2026)"], [116, "Avengers: Doomsday (2026)"],
+        [117, "Avengers: Secret Wars (2027)"]
+      ]},
+      { name: "17. AUTRES SÉRIES MARVEL", items: [
+        [118, "Inhumans – Saison 1"], [119, "Cloak & Dagger – Saison 1"], [120, "Cloak & Dagger – Saison 2"],
+        [121, "Runaways – Saison 1"], [122, "Runaways – Saison 2"], [123, "Runaways – Saison 3"],
+        [124, "Agents of S.H.I.E.L.D. – Saison 3"], [125, "Agents of S.H.I.E.L.D. – Saison 4"], [126, "Agents of S.H.I.E.L.D. – Saison 5"],
+        [127, "Agents of S.H.I.E.L.D. – Saison 6"], [128, "Agents of S.H.I.E.L.D. – Saison 7"]
+      ]}
+    ];
+
+    function createDefaultSharedState() {
+      return {
+        couplePhoto: '',
+        wallpaper: '',
+        theme: { bg: '#FAF6F0', card: '#FFFFFF', accent: '#C96F86' },
+        profiles: {
+          samsam: { name: 'Samsam', emoji: '🌸', bio: 'Fan de Marvel et de moments doux ❤️', prefs: '' },
+          nono: { name: 'Nono', emoji: '🌿', bio: 'Toujours prêt pour un AlphaDate ✨', prefs: '' }
+        },
+        events: [
+          { id: 1, title: 'Anniversaire de couple', date: '2027-04-10', type: 'Dates importantes', reminder: 'Rappel la veille' }
+        ],
+        albums: ['Vacances', 'Sorties', 'Anniversaires', 'Voyages', 'Moments à deux', 'Souvenirs du quotidien'],
+        memories: [],
+        marvel: {},
+        alphadate: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(l => ({ letter: l, idea: '', done: false })),
+        messages: [
+          { id: 1, from: 'nono', text: 'Bienvenue dans notre espace privé ❤️', time: '09:00', media: '' }
+        ],
+        journalCommon: [
+          { id: 1, author: 'samsam', date: '2025-04-10', title: 'Le début de notre histoire', text: '10 avril 2025 : premier jour de notre monde à deux.' }
+        ],
+        games: {
+          customQuiz: [
+            { q: 'Quel est notre meilleur souvenir ensemble ?', a: 'À discuter à deux ❤️' }
+          ],
+          customWouldYouRather: [
+            { a: 'Cinéma Marvel à la maison', b: 'Sortie surprise de nuit' }
+          ],
+          customTruthOrDare: [
+            { type: 'Vérité', text: 'Quel est ton prochain rêve qu’on fasse ensemble ?' }
+          ],
+          dailyChallenge: 'Prendre une photo rigolote ou tendre aujourd’hui 📸'
+        }
+      };
+    }
+
+    // =========================================================================
+    // ÉTAT DE SESSION & SYNCHRONISATION
+    // =========================================================================
+    let currentUser = null;      // Objet user Supabase
+    let currentRole = 'samsam';  // 'samsam' | 'nono' (déterminé par public.profiles)
+    let profilesMap = {
+      samsam: { name: 'Samsam', emoji: '🌸', bio: 'Fan de Marvel et de moments doux ❤️', prefs: '' },
+      nono: { name: 'Nono', emoji: '🌿', bio: 'Toujours prêt pour un AlphaDate ✨', prefs: '' }
+    };
+    let sharedState = createDefaultSharedState();
+    let privateJournalPages = [];
+    let realtimeChannel = null;
+
+    let activeTab = 'monde';
+    let cinemaSubTab = 'list';
+    let cinemaFilter = '';
+    let journalSubTab = 'common';
+    let activeGame = null;
+    let memoryDeck = [];
+    let memoryFlipped = [];
+    let memoryMatched = [];
+
+    function cacheKey() {
+      return `nono_samsam_cache_${currentUser ? currentUser.id : 'guest'}`;
+    }
+
+    function saveLocalBackup() {
+      if (!currentUser) return;
+      try {
+        localStorage.setItem(cacheKey(), JSON.stringify({
+          sharedState,
+          privateJournalPages,
+          profilesMap
+        }));
+      } catch (e) {
+        // Ignore quota errors on large media
+      }
+    }
+
+    function loadLocalBackup() {
+      if (!currentUser) return;
+      try {
+        const raw = localStorage.getItem(cacheKey());
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed.sharedState) sharedState = { ...createDefaultSharedState(), ...parsed.sharedState };
+        if (Array.isArray(parsed.privateJournalPages)) privateJournalPages = parsed.privateJournalPages;
+        if (parsed.profilesMap) profilesMap = { ...profilesMap, ...parsed.profilesMap };
+      } catch (e) {
+        console.warn('Repli local impossible:', e);
+      }
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => t.classList.add('hidden'), 2500);
+    }
+
+    function applyVisualTheme() {
+      const theme = sharedState.theme || {};
+      const bg = theme.bg || '#FAF6F0';
+      const card = theme.card || '#FFFFFF';
+      document.documentElement.style.setProperty('--bg-color', bg);
+      document.documentElement.style.setProperty('--card-color', card);
+      if (sharedState.wallpaper) {
+        document.body.style.backgroundImage = `url(${sharedState.wallpaper})`;
+        document.body.style.backgroundSize = 'cover';
+        document.body.style.backgroundAttachment = 'fixed';
+      } else {
+        document.body.style.backgroundImage = 'none';
+      }
+    }
+
+    // =========================================================================
+    // AUTHENTIFICATION SUPABASE (E-MAIL + MOT DE PASSE)
+    // =========================================================================
+    async function handleLogin(event) {
+      event.preventDefault();
+      const errEl = document.getElementById('auth-error');
+      const btn = document.getElementById('login-btn');
+      errEl.classList.add('hidden');
+
+      if (!sbClient) {
+        errEl.textContent = 'Client Supabase indisponible. Vérifiez votre connexion réseau.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      const email = document.getElementById('login-email').value.trim();
+      const password = document.getElementById('login-password').value;
+
+      btn.disabled = true;
+      btn.textContent = 'Connexion...';
+
+      try {
+        const { data, error } = await sbClient.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+        await onAuthenticated(data.user);
+      } catch (err) {
+        errEl.textContent = err.message || 'Identifiants invalides.';
+        errEl.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Se connecter';
+      }
+    }
+
+    async function handleLogout() {
+      try {
+        if (realtimeChannel && sbClient) {
+          await sbClient.removeChannel(realtimeChannel);
+          realtimeChannel = null;
+        }
+        if (sbClient) {
+          await sbClient.auth.signOut();
+        }
+      } catch (err) {
+        console.error('Erreur déconnexion:', err);
+      }
+      currentUser = null;
+      document.getElementById('app-shell').classList.add('hidden');
+      document.getElementById('auth-screen').classList.remove('hidden');
+      document.getElementById('login-password').value = '';
+    }
+
+    async function onAuthenticated(user) {
+      currentUser = user;
+      loadLocalBackup();
+
+      await loadProfilesAndRole();
+      await loadCoupleStateFromSupabase();
+      await loadPrivateJournalFromSupabase();
+      subscribeRealtime();
+
+      document.getElementById('auth-screen').classList.add('hidden');
+      document.getElementById('app-shell').classList.remove('hidden');
+
+      updateHeaderUser();
+      applyVisualTheme();
+      buildBottomNav();
+      goTab(activeTab);
+    }
+
+    async function loadProfilesAndRole() {
+      if (!sbClient || !currentUser) return;
+      try {
+        const { data, error } = await sbClient.from('profiles').select('*');
+        if (error) throw error;
+
+        if (Array.isArray(data) && data.length > 0) {
+          data.forEach(row => {
+            const role = row.role_key === 'nono' ? 'nono' : 'samsam';
+            profilesMap[role] = {
+              name: row.display_name || (role === 'nono' ? 'Nono' : 'Samsam'),
+              emoji: role === 'nono' ? '🌿' : '🌸',
+              bio: row.bio || profilesMap[role].bio,
+              prefs: (row.preferences && row.preferences.text) || profilesMap[role].prefs || ''
+            };
+            if (row.id === currentUser.id) {
+              currentRole = role;
+            }
+          });
+        }
+        // Repli si role_key n'a pas encore été trouvé par id
+        if (!data || !data.some(r => r.id === currentUser.id)) {
+          const emailLower = (currentUser.email || '').toLowerCase();
+          currentRole = emailLower.includes('noemie') || emailLower.includes('nono') ? 'nono' : 'samsam';
+        }
+        saveLocalBackup();
+      } catch (err) {
+        console.warn('Chargement profils en repli:', err.message);
+      }
+    }
+
+    async function loadCoupleStateFromSupabase() {
+      if (!sbClient) return;
+      try {
+        const { data, error } = await sbClient
+          .from('couple_state')
+          .select('*')
+          .eq('id', 'main')
+          .single();
+
+        if (error) throw error;
+        if (data) {
+          const merged = {
+            ...createDefaultSharedState(),
+            ...(data.home_data || {}),
+            events: Array.isArray(data.agenda) ? data.agenda : createDefaultSharedState().events,
+            albums: (data.souvenirs && Array.isArray(data.souvenirs.albums)) ? data.souvenirs.albums : createDefaultSharedState().albums,
+            memories: (data.souvenirs && Array.isArray(data.souvenirs.items)) ? data.souvenirs.items : [],
+            marvel: data.marvel || {},
+            games: { ...createDefaultSharedState().games, ...(data.games || {}) },
+            alphadate: (data.alphadate && Array.isArray(data.alphadate.items) && data.alphadate.items.length === 26)
+              ? data.alphadate.items
+              : createDefaultSharedState().alphadate,
+            messages: Array.isArray(data.messages) ? data.messages : createDefaultSharedState().messages,
+            journalCommon: Array.isArray(data.shared_journal) ? data.shared_journal : createDefaultSharedState().journalCommon
+          };
+          if (merged.profiles) {
+            profilesMap = { ...profilesMap, ...merged.profiles };
+          }
+          sharedState = merged;
+          saveLocalBackup();
+        }
+      } catch (err) {
+        console.warn('Lecture couple_state en repli local:', err.message);
+      }
+    }
+
+    async function persistCoupleState() {
+      saveLocalBackup();
+      applyVisualTheme();
+
+      if (!sbClient || !currentUser) return;
+      try {
+        const payload = {
+          id: 'main',
+          home_data: {
+            couplePhoto: sharedState.couplePhoto || '',
+            wallpaper: sharedState.wallpaper || '',
+            theme: sharedState.theme || { bg: '#FAF6F0', card: '#FFFFFF', accent: '#C96F86' },
+            profiles: profilesMap
+          },
+          agenda: sharedState.events || [],
+          souvenirs: {
+            albums: sharedState.albums || [],
+            items: sharedState.memories || []
+          },
+          marvel: sharedState.marvel || {},
+          games: sharedState.games || {},
+          alphadate: { items: sharedState.alphadate || [] },
+          messages: sharedState.messages || [],
+          shared_journal: sharedState.journalCommon || [],
+          updated_by: currentUser.id,
+          updated_at: new Date().toISOString()
+        };
+
+        const { error } = await sbClient
+          .from('couple_state')
+          .upsert(payload, { onConflict: 'id' });
+
+        if (error) throw error;
+      } catch (err) {
+        console.error('Erreur synchronisation couple_state:', err.message);
+        showToast('Sauvegarde locale OK · Vérifiez la synchro');
+      }
+    }
+
+    async function loadPrivateJournalFromSupabase() {
+      if (!sbClient || !currentUser) return;
+      try {
+        const { data, error } = await sbClient
+          .from('journal_prive')
+          .select('*')
+          .eq('author_id', currentUser.id)
+          .order('created_at', { ascending: false });
+
+        if (error) throw error;
+        privateJournalPages = Array.isArray(data) ? data : [];
+        saveLocalBackup();
+      } catch (err) {
+        console.warn('Lecture journal_prive en repli local:', err.message);
+      }
+    }
+
+    async function addPrivateJournalEntry(title, content) {
+      if (!sbClient || !currentUser) return;
+      const newRow = {
+        author_id: currentUser.id,
+        title,
+        content,
+        mood: profilesMap[currentRole].emoji
+      };
+      const { data, error } = await sbClient
+        .from('journal_prive')
+        .insert(newRow)
+        .select()
+        .single();
+
+      if (error) throw error;
+      if (data) {
+        privateJournalPages.unshift(data);
+        saveLocalBackup();
+      }
+    }
+
+    async function deletePrivateJournalEntry(id) {
+      if (!sbClient || !currentUser) return;
+      const { error } = await sbClient
+        .from('journal_prive')
+        .delete()
+        .eq('id', id)
+        .eq('author_id', currentUser.id);
+
+      if (error) throw error;
+      privateJournalPages = privateJournalPages.filter(p => p.id !== id);
+      saveLocalBackup();
+    }
+
+    function subscribeRealtime() {
+      if (!sbClient || !currentUser) return;
+      if (realtimeChannel) {
+        sbClient.removeChannel(realtimeChannel);
+      }
+
+      realtimeChannel = sbClient
+        .channel('nono-samsam-realtime')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'couple_state' }, async () => {
+          await loadCoupleStateFromSupabase();
+          applyVisualTheme();
+          updateHeaderUser();
+          if (activeTab !== 'cinema' || cinemaSubTab === 'tier') {
+            renderTab(activeTab);
+          } else {
+            renderCinemaListOnly();
+          }
+        })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'journal_prive' }, async () => {
+          await loadPrivateJournalFromSupabase();
+          if (activeTab === 'journal' && journalSubTab === 'private') {
+            renderJournal();
+          }
+        })
+        .subscribe();
+    }
+
+    // =========================================================================
+    // NAVIGATION & EN-TÊTE
+    // =========================================================================
+    function updateHeaderUser() {
+      const p = profilesMap[currentRole] || profilesMap.samsam;
+      document.getElementById('current-user-emoji').textContent = p.emoji;
+      document.getElementById('current-user-name').textContent = p.name;
+    }
+
+    function buildBottomNav() {
+      const nav = document.getElementById('bottom-nav');
+      nav.innerHTML = TABS.map(t => `
+        <button onclick="goTab('${t.id}')" id="nav-${t.id}"
+          class="flex-1 min-w-[66px] flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl transition text-[11px] font-bold">
+          <span class="text-lg leading-none mb-1">${t.icon}</span>
+          <span>${t.label}</span>
+        </button>
+      `).join('');
+    }
+
+    function goTab(tabId) {
+      activeTab = tabId;
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+      const target = document.getElementById(`tab-${tabId}`);
+      if (target) target.classList.remove('hidden');
+
+      const tabObj = TABS.find(t => t.id === tabId) || TABS[0];
+      document.getElementById('header-subtitle').textContent = tabObj.full;
+
+      TABS.forEach(t => {
+        const btn = document.getElementById(`nav-${t.id}`);
+        if (!btn) return;
+        if (t.id === tabId) {
+          btn.className = "flex-1 min-w-[66px] flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl transition text-[11px] font-bold bg-roseSoft text-roseDeep";
+        } else {
+          btn.className = "flex-1 min-w-[66px] flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl transition text-[11px] font-semibold text-inkSoft";
+        }
+      });
+
+      renderTab(tabId);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderTab(tabId) {
+      if (tabId === 'monde') renderMonde();
+      if (tabId === 'agenda') renderAgenda();
+      if (tabId === 'souvenirs') renderSouvenirs();
+      if (tabId === 'cinema') renderCinema();
+      if (tabId === 'jeux') renderJeux();
+      if (tabId === 'alphadate') renderAlphaDate();
+      if (tabId === 'messages') renderMessages();
+      if (tabId === 'journal') renderJournal();
+    }
+
+    // =========================================================================
+    // 1. NOTRE MONDE
+    // =========================================================================
+    function getRelationDuration() {
+      const now = new Date();
+      let years = now.getFullYear() - START_DATE.getFullYear();
+      let months = now.getMonth() - START_DATE.getMonth();
+      let days = now.getDate() - START_DATE.getDate();
+      if (days < 0) {
+        months -= 1;
+        const prevMonth = new Date(now.getFullYear(), now.getMonth(), 0);
+        days += prevMonth.getDate();
+      }
+      if (months < 0) {
+        years -= 1;
+        months += 12;
+      }
+      if (years < 0) return { years: 0, months: 0, days: 0 };
+      return { years, months, days };
+    }
+
+    function renderMonde() {
+      const d = getRelationDuration();
+      const s = profilesMap.samsam;
+      const n = profilesMap.nono;
+
+      const photoHtml = sharedState.couplePhoto
+        ? `<img src="${sharedState.couplePhoto}" class="w-full h-56 object-cover rounded-2xl" alt="Nono et Samsam" />`
+        : `<div class="w-full h-56 rounded-2xl bg-gradient-to-br from-rosePoudre via-roseSoft to-creme flex flex-col items-center justify-center text-center p-4">
+             <div class="text-5xl mb-2">💑</div>
+             <p class="font-title text-2xl font-bold text-ink">${n.name} & ${s.name}</p>
+             <p class="text-xs text-inkSoft mt-1">Ajoutez votre photo depuis les paramètres ⚙️</p>
+           </div>`;
+
+      document.getElementById('tab-monde').innerHTML = `
+        <div class="space-y-4">
+          <div class="card-soft rounded-3xl p-3">
+            ${photoHtml}
+          </div>
+
+          <div class="card-soft rounded-3xl p-5 text-center">
+            <p class="text-xs uppercase tracking-widest text-roseDeep font-bold mb-2">Ensemble depuis le 10 avril 2025</p>
+            <div class="grid grid-cols-3 gap-2">
+              <div class="bg-roseSoft rounded-2xl py-3">
+                <div class="font-title text-3xl font-bold text-ink">${d.years}</div>
+                <div class="text-[11px] font-semibold text-inkSoft">An${d.years > 1 ? 's' : ''}</div>
+              </div>
+              <div class="bg-roseSoft rounded-2xl py-3">
+                <div class="font-title text-3xl font-bold text-ink">${d.months}</div>
+                <div class="text-[11px] font-semibold text-inkSoft">Mois</div>
+              </div>
+              <div class="bg-roseSoft rounded-2xl py-3">
+                <div class="font-title text-3xl font-bold text-ink">${d.days}</div>
+                <div class="text-[11px] font-semibold text-inkSoft">Jour${d.days > 1 ? 's' : ''}</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div class="card-soft rounded-2xl p-3.5 flex items-center gap-3">
+              <div class="w-11 h-11 rounded-full bg-roseSoft flex items-center justify-center text-2xl">${s.emoji}</div>
+              <div class="min-w-0">
+                <p class="font-bold text-sm truncate">${s.name}</p>
+                <p class="text-[11px] text-inkSoft truncate">${s.bio || ''}</p>
+              </div>
+            </div>
+            <div class="card-soft rounded-2xl p-3.5 flex items-center gap-3">
+              <div class="w-11 h-11 rounded-full bg-roseSoft flex items-center justify-center text-2xl">${n.emoji}</div>
+              <div class="min-w-0">
+                <p class="font-bold text-sm truncate">${n.name}</p>
+                <p class="text-[11px] text-inkSoft truncate">${n.bio || ''}</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            ${TABS.filter(t => t.id !== 'monde').map(t => `
+              <button onclick="goTab('${t.id}')" class="card-soft rounded-2xl p-4 text-left hover:bg-roseSoft/50 transition">
+                <div class="text-2xl mb-1">${t.icon}</div>
+                <div class="font-bold text-sm text-ink">${t.full}</div>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 2. NOTRE AGENDA
+    // =========================================================================
+    function renderAgenda() {
+      const sorted = [...(sharedState.events || [])].sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+      const today = new Date().toISOString().slice(0, 10);
+
+      document.getElementById('tab-agenda').innerHTML = `
+        <div class="space-y-4">
+          <div class="card-soft rounded-3xl p-4 space-y-3">
+            <h2 class="font-title text-2xl font-bold">Ajouter un événement</h2>
+            <input id="ev-title" type="text" placeholder="Titre de l'événement" class="w-full rounded-xl border border-rosePoudre px-3 py-2 text-sm bg-creme/50 focus:outline-none focus:border-roseDeep" />
+            <div class="grid grid-cols-2 gap-2">
+              <input id="ev-date" type="date" class="rounded-xl border border-rosePoudre px-3 py-2 text-sm bg-creme/50" />
+              <select id="ev-type" class="rounded-xl border border-rosePoudre px-3 py-2 text-sm bg-creme/50">
+                <option>Dates importantes</option>
+                <option>Anniversaires</option>
+                <option>Rendez-vous</option>
+                <option>Sorties</option>
+                <option>Vacances</option>
+                <option>Voyages</option>
+                <option>Personnel</option>
+                <option>Commun</option>
+              </select>
+            </div>
+            <input id="ev-reminder" type="text" placeholder="Rappel (ex : préparer le sac, réserver)" class="w-full rounded-xl border border-rosePoudre px-3 py-2 text-sm bg-creme/50" />
+            <button onclick="addEvent()" class="w-full bg-roseDeep text-white font-bold py-2.5 rounded-xl text-sm shadow-sm">Ajouter & synchroniser</button>
+          </div>
+
+          <div class="space-y-2.5">
+            ${sorted.map(ev => {
+              const diffDays = Math.ceil((new Date(ev.date) - new Date(today)) / (1000 * 60 * 60 * 24));
+              const countdown = isNaN(diffDays) ? '' : diffDays === 0 ? "Aujourd'hui !" : diffDays > 0 ? `Dans ${diffDays} j` : `Passé (${Math.abs(diffDays)} j)`;
+              return `
+                <div class="card-soft rounded-2xl p-4 flex items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <span class="text-[10px] font-bold uppercase tracking-wide text-roseDeep bg-roseSoft px-2 py-0.5 rounded-full">${ev.type}</span>
+                    <h3 class="font-bold text-sm mt-1 truncate">${ev.title}</h3>
+                    <p class="text-xs text-inkSoft">${ev.date} · <strong>${countdown}</strong></p>
+                    ${ev.reminder ? `<p class="text-[11px] text-roseDeep mt-0.5">🔔 ${ev.reminder}</p>` : ''}
+                  </div>
+                  <div class="flex items-center gap-1">
+                    <button onclick="editEvent(${ev.id})" class="text-xs bg-creme border border-rosePoudre px-2 py-1 rounded-lg">✏️</button>
+                    <button onclick="deleteEvent(${ev.id})" class="text-xs bg-creme border border-rosePoudre px-2 py-1 rounded-lg">🗑️</button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    async function addEvent() {
+      const title = document.getElementById('ev-title').value.trim();
+      const date = document.getElementById('ev-date').value;
+      const type = document.getElementById('ev-type').value;
+      const reminder = document.getElementById('ev-reminder').value.trim();
+      if (!title || !date) return showToast('Renseigne le titre et la date');
+      sharedState.events.push({ id: Date.now(), title, date, type, reminder, by: currentRole });
+      await persistCoupleState();
+      renderAgenda();
+      showToast('Événement synchronisé ❤️');
+    }
+
+    async function editEvent(id) {
+      const ev = sharedState.events.find(e => e.id === id);
+      if (!ev) return;
+      const nextTitle = prompt('Nouveau titre :', ev.title);
+      if (!nextTitle || !nextTitle.trim()) return;
+      ev.title = nextTitle.trim();
+      await persistCoupleState();
+      renderAgenda();
+      showToast('Événement modifié');
+    }
+
+    async function deleteEvent(id) {
+      sharedState.events = sharedState.events.filter(e => e.id !== id);
+      await persistCoupleState();
+      renderAgenda();
+      showToast('Événement supprimé');
+    }
+
+    // =========================================================================
+    // 3. NOS SOUVENIRS
+    // =========================================================================
+    function renderSouvenirs() {
+      document.getElementById('tab-souvenirs').innerHTML = `
+        <div class="space-y-4">
+          <div class="card-soft rounded-3xl p-4 space-y-3">
+            <h2 class="font-title text-2xl font-bold">Nouveau souvenir</h2>
+            <input id="mem-caption" type="text" placeholder="Légende..." class="w-full rounded-xl border border-rosePoudre px-3 py-2 text-sm bg-creme/50" />
+            <div class="grid grid-cols-2 gap-2">
+              <input id="mem-place" type="text" placeholder="Lieu" class="rounded-xl border border-rosePoudre px-3 py-2 text-sm bg-creme/50" />
+              <select id="mem-album" class="rounded-xl border border-rosePoudre px-3 py-2 text-sm bg-creme/50">
+                ${(sharedState.albums || []).map(a => `<option>${a}</option>`).join('')}
+              </select>
+            </div>
+            <input id="mem-file" type="file" accept="image/*,video/*" class="w-full text-xs text-inkSoft" />
+            <button onclick="addMemory()" class="w-full bg-roseDeep text-white font-bold py-2.5 rounded-xl text-sm">Partager dans nos souvenirs</button>
+          </div>
+
+          <div class="card-soft rounded-2xl p-3 flex gap-2">
+            <input id="new-album-input" type="text" placeholder="Créer un nouvel album..." class="flex-1 rounded-xl border border-rosePoudre px-3 py-1.5 text-xs bg-creme/50" />
+            <button onclick="addAlbum()" class="bg-rosePoudre text-ink font-bold px-3 py-1.5 rounded-xl text-xs">+ Album</button>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            ${(!sharedState.memories || sharedState.memories.length === 0)
+              ? `<div class="col-span-2 text-center py-8 text-sm text-inkSoft card-soft rounded-2xl">Aucun souvenir pour le moment 📸</div>`
+              : sharedState.memories.map(m => {
+                const mediaEl = m.mediaType && m.mediaType.startsWith('video/')
+                  ? `<video src="${m.media}" controls class="w-full h-32 object-cover bg-black"></video>`
+                  : (m.media ? `<img src="${m.media}" class="w-full h-32 object-cover" alt="${m.caption}" />` : `<div class="w-full h-32 bg-roseSoft flex items-center justify-center text-3xl">🌸</div>`);
+                return `
+                  <div class="card-soft rounded-2xl overflow-hidden">
+                    ${mediaEl}
+                    <div class="p-2.5">
+                      <span class="text-[10px] font-bold text-roseDeep">${m.album}</span>
+                      <p class="font-bold text-xs truncate">${m.caption}</p>
+                      <p class="text-[10px] text-inkSoft">${m.place || ''} · ${m.date}</p>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    async function addAlbum() {
+      const inp = document.getElementById('new-album-input');
+      const name = inp.value.trim();
+      if (!name) return;
+      if (!sharedState.albums.includes(name)) {
+        sharedState.albums.push(name);
+        await persistCoupleState();
+        renderSouvenirs();
+        showToast(`Album « ${name} » créé`);
+      }
+    }
+
+    function addMemory() {
+      const caption = document.getElementById('mem-caption').value.trim() || 'Souvenir';
+      const place = document.getElementById('mem-place').value.trim();
+      const album = document.getElementById('mem-album').value;
+      const file = document.getElementById('mem-file').files[0];
+
+      const saveItem = async (media, mediaType) => {
+        sharedState.memories.unshift({
+          id: Date.now(),
+          caption,
+          place,
+          album,
+          date: new Date().toISOString().slice(0, 10),
+          by: currentRole,
+          media: media || '',
+          mediaType: mediaType || ''
+        });
+        await persistCoupleState();
+        renderSouvenirs();
+        showToast('Souvenir synchronisé ✨');
+      };
+
+      if (file) {
+        if (file.size > 4 * 1024 * 1024) {
+          showToast('Fichier un peu lourd : privilégie un fichier léger');
+        }
+        const reader = new FileReader();
+        reader.onload = e => saveItem(e.target.result, file.type);
+        reader.readAsDataURL(file);
+      } else {
+        saveItem('', '');
+      }
+    }
+
+    // =========================================================================
+    // 4. NOTRE CINÉMA (128 ŒUVRES MARVEL + NOTES CACHÉES + TIER LIST)
+    // =========================================================================
+    function getMarvelEntry(id) {
+      if (!sharedState.marvel[id]) {
+        sharedState.marvel[id] = {
+          watched: { samsam: false, nono: false },
+          ratings: { samsam: null, nono: null },
+          tier: null,
+          proposal: null
+        };
+      }
+      return sharedState.marvel[id];
+    }
+
+    function renderCinema() {
+      let sCount = 0, nCount = 0, bothCount = 0;
+      for (let i = 1; i <= 128; i++) {
+        const e = getMarvelEntry(i);
+        if (e.watched && e.watched.samsam) sCount++;
+        if (e.watched && e.watched.nono) nCount++;
+        if (e.watched && e.watched.samsam && e.watched.nono) bothCount++;
+      }
+
+      const header = `
+        <div class="card-soft rounded-3xl p-4 mb-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="font-title text-2xl font-bold">Marathon Marvel (128)</h2>
+            <span class="text-xs font-bold bg-roseSoft text-roseDeep px-2.5 py-1 rounded-full">${bothCount}/128 à deux</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div class="bg-creme rounded-xl p-2 text-center">${profilesMap.samsam.emoji} ${profilesMap.samsam.name} : <strong>${sCount}/128</strong></div>
+            <div class="bg-creme rounded-xl p-2 text-center">${profilesMap.nono.emoji} ${profilesMap.nono.name} : <strong>${nCount}/128</strong></div>
+          </div>
+          <div class="flex bg-creme rounded-xl p-1 gap-1">
+            <button onclick="cinemaSubTab='list'; renderCinema();" class="flex-1 py-1.5 rounded-lg text-xs font-bold ${cinemaSubTab==='list' ? 'bg-white shadow text-roseDeep' : 'text-inkSoft'}">Liste (17 catégories)</button>
+            <button onclick="cinemaSubTab='tier'; renderCinema();" class="flex-1 py-1.5 rounded-lg text-xs font-bold ${cinemaSubTab==='tier' ? 'bg-white shadow text-roseDeep' : 'text-inkSoft'}">Tier List commune</button>
+          </div>
+        </div>
+      `;
+
+      if (cinemaSubTab === 'tier') {
+        const tiers = ['S', 'A', 'B', 'C', 'D', 'F', 'DEBATE'];
+        const labels = { S: 'S', A: 'A', B: 'B', C: 'C', D: 'D', F: 'F', DEBATE: 'À débattre' };
+        const flat = MARVEL_CATEGORIES.flatMap(c => c.items);
+        const body = tiers.map(t => {
+          const items = flat.filter(([id]) => getMarvelEntry(id).tier === t);
+          return `
+            <div class="card-soft rounded-2xl p-3 mb-2.5">
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="font-bold text-sm text-roseDeep">${labels[t]}</span>
+                <span class="text-[11px] text-inkSoft">${items.length} œuvre(s)</span>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                ${items.length === 0 ? '<span class="text-[11px] text-inkSoft italic">Aucune œuvre</span>' :
+                  items.map(([id, title]) => `<span class="text-[11px] bg-roseSoft px-2 py-1 rounded-lg">${id}. ${title}</span>`).join('')}
+              </div>
+            </div>
+          `;
+        }).join('');
+        document.getElementById('tab-cinema').innerHTML = header + body;
+        return;
+      }
+
+      document.getElementById('tab-cinema').innerHTML = header + `
+        <input oninput="cinemaFilter=this.value.toLowerCase(); renderCinemaListOnly();" value="${cinemaFilter}"
+          placeholder="Rechercher un film ou une série..." class="w-full rounded-xl border border-rosePoudre px-3 py-2 text-sm bg-white mb-3 focus:outline-none focus:border-roseDeep" />
+        <div id="marvel-list-container" class="space-y-3"></div>
+      `;
+      renderCinemaListOnly();
+    }
+
+    function renderCinemaListOnly() {
+      const container = document.getElementById('marvel-list-container');
+      if (!container) return;
+      const u = currentRole;
+      const other = u === 'samsam' ? 'nono' : 'samsam';
+
+      container.innerHTML = MARVEL_CATEGORIES.map(cat => {
+        const filtered = cat.items.filter(([_, title]) => title.toLowerCase().includes(cinemaFilter));
+        if (filtered.length === 0) return '';
+        return `
+          <div class="card-soft rounded-2xl p-3.5">
+            <h3 class="font-bold text-xs uppercase tracking-wide text-roseDeep mb-2">${cat.name}</h3>
+            <div class="space-y-2.5">
+              ${filtered.map(([id, title]) => {
+                const e = getMarvelEntry(id);
+                const myRate = e.ratings[u];
+                const otherRate = e.ratings[other];
+                const bothRated = myRate !== null && myRate !== undefined && otherRate !== null && otherRate !== undefined;
+                const avg = bothRated ? ((Number(myRate) + Number(otherRate)) / 2).toFixed(1).replace('.0', '') : null;
+
+                let ratingHtml = '';
+                if (bothRated) {
+                  ratingHtml = `<span class="text-[11px] font-bold bg-green-50 text-green-700 px-2 py-0.5 rounded-full">🌸 ${e.ratings.samsam} · 🌿 ${e.ratings.nono} · Moy: ${avg}/10</span>`;
+                } else if (myRate !== null && myRate !== undefined) {
+                  ratingHtml = `<span class="text-[11px] text-inkSoft italic">Ta note : ${myRate}/10 (cachée jusqu'à l'autre)</span>`;
+                } else if (otherRate !== null && otherRate !== undefined) {
+                  ratingHtml = `<span class="text-[11px] text-roseDeep font-semibold">L'autre a noté 🔒 Note pour révéler</span>`;
+                }
+
+                let proposalHtml = '';
+                if (e.proposal && e.proposal.by !== u) {
+                  proposalHtml = `
+                    <div class="mt-2 bg-roseSoft rounded-xl p-2 flex items-center justify-between text-[11px]">
+                      <span>Proposition Tier <strong>${e.proposal.tier}</strong></span>
+                      <div class="flex gap-1">
+                        <button onclick="respondTier(${id}, true)" class="bg-green-600 text-white px-2 py-0.5 rounded-lg font-bold">Valider</button>
+                        <button onclick="respondTier(${id}, false)" class="bg-roseDeep text-white px-2 py-0.5 rounded-lg font-bold">Refuser</button>
+                      </div>
+                    </div>
+                  `;
+                } else if (e.proposal && e.proposal.by === u) {
+                  proposalHtml = `<p class="text-[10px] text-inkSoft mt-1">Proposition Tier <strong>${e.proposal.tier}</strong> en attente...</p>`;
+                }
+
+                return `
+                  <div class="border-b border-rosePoudre/40 pb-2.5 last:border-b-0 last:pb-0">
+                    <div class="flex items-start gap-2">
+                      <input type="checkbox" ${e.watched[u] ? 'checked' : ''} onchange="toggleWatched(${id})" class="mt-1 accent-roseDeep w-4 h-4" />
+                      <div class="flex-1 min-w-0">
+                        <div class="flex items-center justify-between gap-2">
+                          <span class="text-sm font-semibold ${e.watched[u] ? 'line-through text-inkSoft' : ''}">${id}. ${title}</span>
+                          ${e.tier ? `<span class="text-[10px] font-bold bg-rosePoudre px-1.5 py-0.5 rounded">${e.tier === 'DEBATE' ? 'À débattre' : e.tier}</span>` : ''}
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2 mt-1.5">
+                          <select onchange="rateMarvel(${id}, this.value)" class="text-[11px] rounded-lg border border-rosePoudre bg-creme px-1.5 py-0.5">
+                            <option value="">Noter /10</option>
+                            ${[0,1,2,3,4,5,6,7,8,9,10].map(n => `<option value="${n}" ${myRate==n?'selected':''}>${n}/10</option>`).join('')}
+                          </select>
+                          <select onchange="proposeTier(${id}, this.value)" class="text-[11px] rounded-lg border border-rosePoudre bg-creme px-1.5 py-0.5">
+                            <option value="">Proposer Tier</option>
+                            ${['S','A','B','C','D','F'].map(t => `<option value="${t}">${t}</option>`).join('')}
+                          </select>
+                          ${ratingHtml}
+                        </div>
+                        ${proposalHtml}
+                      </div>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function toggleWatched(id) {
+      const e = getMarvelEntry(id);
+      e.watched[currentRole] = !e.watched[currentRole];
+      await persistCoupleState();
+      renderCinema();
+    }
+
+    async function rateMarvel(id, val) {
+      const e = getMarvelEntry(id);
+      e.ratings[currentRole] = val === '' ? null : Number(val);
+      await persistCoupleState();
+      renderCinemaListOnly();
+      showToast('Note enregistrée 🔒');
+    }
+
+    async function proposeTier(id, tier) {
+      if (!tier) return;
+      const e = getMarvelEntry(id);
+      e.proposal = { by: currentRole, tier };
+      await persistCoupleState();
+      renderCinemaListOnly();
+      showToast(`Proposition Tier ${tier} envoyée`);
+    }
+
+    async function respondTier(id, accepted) {
+      const e = getMarvelEntry(id);
+      if (!e.proposal) return;
+      if (accepted) {
+        e.tier = e.proposal.tier;
+        showToast(`Classé en Tier ${e.tier} !`);
+      } else {
+        e.tier = 'DEBATE';
+        showToast('Désaccord → déplacé dans « À débattre »');
+      }
+      e.proposal = null;
+      await persistCoupleState();
+      renderCinemaListOnly();
+    }
+
+    // =========================================================================
+    // 5. NOS JEUX (7 JEUX)
+    // =========================================================================
+    function renderJeux() {
+      const games = [
+        { id: 'quiz', name: 'Quiz de couple', icon: '💞', desc: 'Questions pour se tester à deux' },
+        { id: 'wyr', name: 'Tu préfères ?', icon: '🤔', desc: 'Deux options, un choix' },
+        { id: 'tod', name: 'Action ou vérité', icon: '🔥', desc: 'Défis & questions' },
+        { id: 'memory', name: 'Jeu de mémoire', icon: '🃏', desc: 'Paires avec vos souvenirs' },
+        { id: 'emoji', name: 'Devine avec les emojis', icon: '🎬', desc: 'Indices en emojis' },
+        { id: 'daily', name: 'Défi du jour', icon: '✨', desc: 'Défi quotidien partagé' },
+        { id: 'wheel', name: 'Roue aléatoire', icon: '🎡', desc: 'Tirage au sort d’activité' }
+      ];
+
+      let panelHtml = '';
+      if (activeGame === 'quiz') {
+        const list = sharedState.games.customQuiz || [];
+        panelHtml = `
+          <div class="card-soft rounded-3xl p-4 space-y-2.5">
+            <h3 class="font-title text-xl font-bold">Quiz de couple</h3>
+            ${list.map(item => `<div class="bg-creme rounded-xl p-2.5 text-xs"><strong>Q :</strong> ${item.q}<br/><span class="text-roseDeep font-semibold">Réponse : ${item.a}</span></div>`).join('')}
+            <input id="quiz-q" placeholder="Nouvelle question..." class="w-full rounded-xl border border-rosePoudre px-3 py-1.5 text-xs bg-white" />
+            <input id="quiz-a" placeholder="Réponse..." class="w-full rounded-xl border border-rosePoudre px-3 py-1.5 text-xs bg-white" />
+            <button onclick="addQuizItem()" class="w-full bg-roseDeep text-white font-bold py-2 rounded-xl text-xs">Ajouter la question</button>
+          </div>
+        `;
+      } else if (activeGame === 'wyr') {
+        const list = sharedState.games.customWouldYouRather || [];
+        panelHtml = `
+          <div class="card-soft rounded-3xl p-4 space-y-2.5">
+            <h3 class="font-title text-xl font-bold">Tu préfères ?</h3>
+            ${list.map(item => `<div class="bg-creme rounded-xl p-2.5 text-xs flex justify-between gap-2"><span class="font-bold text-roseDeep">${item.a}</span><span>VS</span><span class="font-bold text-ink">${item.b}</span></div>`).join('')}
+            <div class="grid grid-cols-2 gap-2">
+              <input id="wyr-a" placeholder="Option 1" class="rounded-xl border border-rosePoudre px-2.5 py-1.5 text-xs bg-white" />
+              <input id="wyr-b" placeholder="Option 2" class="rounded-xl border border-rosePoudre px-2.5 py-1.5 text-xs bg-white" />
+            </div>
+            <button onclick="addWyrItem()" class="w-full bg-roseDeep text-white font-bold py-2 rounded-xl text-xs">Ajouter ce choix</button>
+          </div>
+        `;
+      } else if (activeGame === 'tod') {
+        const list = sharedState.games.customTruthOrDare || [];
+        panelHtml = `
+          <div class="card-soft rounded-3xl p-4 space-y-2.5">
+            <h3 class="font-title text-xl font-bold">Action ou vérité</h3>
+            ${list.map(item => `<div class="bg-creme rounded-xl p-2.5 text-xs"><span class="font-bold text-roseDeep">[${item.type}]</span> ${item.text}</div>`).join('')}
+            <select id="tod-type" class="w-full rounded-xl border border-rosePoudre px-2.5 py-1.5 text-xs bg-white"><option>Vérité</option><option>Action</option></select>
+            <input id="tod-text" placeholder="Écrire une action ou vérité..." class="w-full rounded-xl border border-rosePoudre px-2.5 py-1.5 text-xs bg-white" />
+            <button onclick="addTodItem()" class="w-full bg-roseDeep text-white font-bold py-2 rounded-xl text-xs">Ajouter</button>
+          </div>
+        `;
+      } else if (activeGame === 'memory') {
+        panelHtml = `
+          <div class="card-soft rounded-3xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="font-title text-xl font-bold">Jeu de mémoire</h3>
+              <button onclick="initMemoryGame()" class="text-xs bg-roseSoft text-roseDeep font-bold px-3 py-1 rounded-full">Mélanger</button>
+            </div>
+            <div class="grid grid-cols-4 gap-2">
+              ${memoryDeck.map((card, idx) => {
+                const open = memoryFlipped.includes(idx) || memoryMatched.includes(idx);
+                return `
+                  <button onclick="flipMemoryCard(${idx})" class="h-16 rounded-2xl border border-rosePoudre flex items-center justify-center text-xl font-bold ${open ? 'bg-roseSoft' : 'bg-creme'}">
+                    ${open ? card.symbol : '💗'}
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      } else if (activeGame === 'emoji') {
+        const puzzles = [
+          { emojis: '🕷️🕸️🏙️', clue: 'Spider-Man' },
+          { emojis: '⚡🔨🌩️', clue: 'Thor' },
+          { emojis: '❤️‍🔥💍✨', clue: 'Soirée romantique' }
+        ];
+        const p = puzzles[Math.floor(Math.random() * puzzles.length)];
+        panelHtml = `
+          <div class="card-soft rounded-3xl p-4 text-center space-y-2">
+            <h3 class="font-title text-xl font-bold">Devine avec les emojis</h3>
+            <div class="text-3xl py-2">${p.emojis}</div>
+            <button onclick="showToast('Indice : ${p.clue}')" class="text-xs bg-roseSoft text-roseDeep font-bold px-3 py-1.5 rounded-full">Voir l'indice</button>
+          </div>
+        `;
+      } else if (activeGame === 'daily') {
+        panelHtml = `
+          <div class="card-soft rounded-3xl p-4 space-y-2.5">
+            <h3 class="font-title text-xl font-bold">Défi du jour</h3>
+            <p class="text-sm bg-roseSoft/70 rounded-2xl p-3 font-semibold">${sharedState.games.dailyChallenge || ''}</p>
+            <input id="daily-input" type="text" placeholder="Nouveau défi du jour..." class="w-full rounded-xl border border-rosePoudre px-3 py-2 text-xs bg-white" />
+            <button onclick="updateDailyChallenge()" class="w-full bg-roseDeep text-white font-bold py-2 rounded-xl text-xs">Enregistrer le défi</button>
+          </div>
+        `;
+      } else if (activeGame === 'wheel') {
+        panelHtml = `
+          <div class="card-soft rounded-3xl p-4 text-center space-y-2">
+            <h3 class="font-title text-xl font-bold">Roue aléatoire</h3>
+            <button onclick="spinWheel()" class="bg-roseDeep text-white font-bold px-5 py-2 rounded-full text-sm">🎡 Lancer la roue</button>
+            <p id="wheel-result" class="text-sm font-bold text-roseDeep pt-1"></p>
+          </div>
+        `;
+      }
+
+      document.getElementById('tab-jeux').innerHTML = `
+        <div class="space-y-3">
+          ${panelHtml}
+          <div class="grid grid-cols-1 gap-2.5">
+            ${games.map(g => `
+              <div class="card-soft rounded-2xl p-3.5 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                  <span class="text-2xl">${g.icon}</span>
+                  <div>
+                    <h3 class="font-bold text-sm">${g.name}</h3>
+                    <p class="text-xs text-inkSoft">${g.desc}</p>
+                  </div>
+                </div>
+                <button onclick="openGame('${g.id}')" class="text-xs font-bold bg-roseSoft text-roseDeep px-3 py-1.5 rounded-full">Ouvrir</button>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function openGame(id) {
+      activeGame = id;
+      if (id === 'memory' && memoryDeck.length === 0) initMemoryGame();
+      renderJeux();
+    }
+
+    function initMemoryGame() {
+      const memPhotos = (sharedState.memories || []).filter(m => m.media && !(m.mediaType || '').startsWith('video/')).slice(0, 4);
+      const base = memPhotos.length >= 2
+        ? memPhotos.map((m, i) => ({ pairId: i, symbol: '📸' }))
+        : [{ pairId: 0, symbol: '❤️' }, { pairId: 1, symbol: '🌸' }, { pairId: 2, symbol: '🍿' }, { pairId: 3, symbol: '✨' }];
+      memoryDeck = [...base, ...base].sort(() => Math.random() - 0.5);
+      memoryFlipped = [];
+      memoryMatched = [];
+      renderJeux();
+    }
+
+    function flipMemoryCard(idx) {
+      if (memoryFlipped.includes(idx) || memoryMatched.includes(idx) || memoryFlipped.length >= 2) return;
+      memoryFlipped.push(idx);
+      renderJeux();
+      if (memoryFlipped.length === 2) {
+        const [a, b] = memoryFlipped;
+        if (memoryDeck[a].pairId === memoryDeck[b].pairId) {
+          memoryMatched.push(a, b);
+          memoryFlipped = [];
+          renderJeux();
+        } else {
+          setTimeout(() => { memoryFlipped = []; renderJeux(); }, 700);
+        }
+      }
+    }
+
+    async function addQuizItem() {
+      const q = document.getElementById('quiz-q').value.trim();
+      const a = document.getElementById('quiz-a').value.trim();
+      if (!q || !a) return;
+      sharedState.games.customQuiz.push({ q, a });
+      await persistCoupleState();
+      renderJeux();
+    }
+
+    async function addWyrItem() {
+      const a = document.getElementById('wyr-a').value.trim();
+      const b = document.getElementById('wyr-b').value.trim();
+      if (!a || !b) return;
+      sharedState.games.customWouldYouRather.push({ a, b });
+      await persistCoupleState();
+      renderJeux();
+    }
+
+    async function addTodItem() {
+      const type = document.getElementById('tod-type').value;
+      const text = document.getElementById('tod-text').value.trim();
+      if (!text) return;
+      sharedState.games.customTruthOrDare.push({ type, text });
+      await persistCoupleState();
+      renderJeux();
+    }
+
+    async function updateDailyChallenge() {
+      const val = document.getElementById('daily-input').value.trim();
+      if (!val) return;
+      sharedState.games.dailyChallenge = val;
+      await persistCoupleState();
+      renderJeux();
+      showToast('Défi du jour mis à jour ✨');
+    }
+
+    function spinWheel() {
+      const ideas = ['Soirée Marvel 🍿', 'Glace & balade 🍦', 'Dîner à deux 🕯️', 'Quiz de couple 💞', 'Pique-nique 🧺', 'Photo souvenir 📸'];
+      document.getElementById('wheel-result').textContent = `Tirage : ${ideas[Math.floor(Math.random() * ideas.length)]}`;
+    }
+
+    // =========================================================================
+    // 6. ALPHADATE (A À Z)
+    // =========================================================================
+    function renderAlphaDate() {
+      const list = sharedState.alphadate || [];
+      const doneCount = list.filter(a => a.done).length;
+
+      document.getElementById('tab-alphadate').innerHTML = `
+        <div class="space-y-3">
+          <div class="card-soft rounded-3xl p-4 flex items-center justify-between">
+            <div>
+              <h2 class="font-title text-2xl font-bold">AlphaDate A–Z</h2>
+              <p class="text-xs text-inkSoft">${26 - doneCount} idée(s) restante(s) · ${doneCount} réalisée(s)</p>
+            </div>
+            <span class="bg-roseSoft text-roseDeep font-bold text-xs px-3 py-1 rounded-full">${doneCount}/26</span>
+          </div>
+          <div class="space-y-2">
+            ${list.map((a, idx) => `
+              <div class="card-soft rounded-2xl p-3 flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-rosePoudre flex items-center justify-center font-title font-bold text-xl text-ink">${a.letter}</div>
+                <input type="text" value="${a.idea || ''}" placeholder="Rendez-vous en ${a.letter}..." onchange="updateAlpha(${idx}, this.value)"
+                  class="flex-1 text-sm bg-transparent border-b border-rosePoudre/60 focus:outline-none focus:border-roseDeep py-1 ${a.done ? 'line-through text-inkSoft' : ''}" />
+                <input type="checkbox" ${a.done ? 'checked' : ''} onchange="toggleAlpha(${idx})" class="w-5 h-5 accent-roseDeep" />
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    async function updateAlpha(idx, val) {
+      sharedState.alphadate[idx].idea = val;
+      await persistCoupleState();
+    }
+
+    async function toggleAlpha(idx) {
+      sharedState.alphadate[idx].done = !sharedState.alphadate[idx].done;
+      await persistCoupleState();
+      renderAlphaDate();
+    }
+
+    // =========================================================================
+    // 7. NOS MESSAGES
+    // =========================================================================
+    function renderMessages() {
+      const msgs = sharedState.messages || [];
+      document.getElementById('tab-messages').innerHTML = `
+        <div class="card-soft rounded-3xl p-4 flex flex-col h-[68vh]">
+          <div id="chat-list" class="flex-1 overflow-y-auto space-y-2.5 pr-1">
+            ${msgs.map(m => {
+              const mine = m.from === currentRole;
+              const sender = profilesMap[m.from] || { emoji: '💗' };
+              const mediaHtml = m.media
+                ? (m.mediaType && m.mediaType.startsWith('video/')
+                    ? `<video src="${m.media}" controls class="max-h-40 rounded-xl mt-1.5"></video>`
+                    : `<img src="${m.media}" class="max-h-40 rounded-xl mt-1.5 object-cover" alt="Média" />`)
+                : '';
+              return `
+                <div class="flex ${mine ? 'justify-end' : 'justify-start'}">
+                  <div class="max-w-[78%] rounded-2xl px-3.5 py-2 text-sm shadow-sm ${mine ? 'bg-roseDeep text-white rounded-br-sm' : 'bg-roseSoft text-ink rounded-bl-sm'}">
+                    ${m.text ? `<p>${m.text}</p>` : ''}
+                    ${mediaHtml}
+                    <p class="text-[10px] opacity-75 mt-1 text-right">${sender.emoji} ${m.time}</p>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          <div class="flex gap-1.5 overflow-x-auto no-scrollbar py-1.5">
+            ${['❤️', '🌸', '😘', '🥺', '🍿', '✨'].map(em => `<button onclick="insertEmoji('${em}')" class="text-base px-1.5">${em}</button>`).join('')}
+          </div>
+
+          <div class="flex items-center gap-2 pt-2 border-t border-rosePoudre/60">
+            <label class="cursor-pointer bg-roseSoft text-roseDeep w-9 h-9 rounded-full flex items-center justify-center text-sm">
+              📎
+              <input id="chat-file" type="file" accept="image/*,video/*" class="hidden" onchange="sendMessageWithMedia(event)" />
+            </label>
+            <input id="chat-input" type="text" placeholder="Écrire un message..." onkeypress="if(event.key==='Enter') sendMessage()"
+              class="flex-1 rounded-full border border-rosePoudre px-3.5 py-2 text-sm bg-creme focus:outline-none focus:border-roseDeep" />
+            <button onclick="sendMessage()" class="bg-roseDeep text-white w-10 h-10 rounded-full flex items-center justify-center font-bold shadow-sm">➤</button>
+          </div>
+        </div>
+      `;
+      const cl = document.getElementById('chat-list');
+      if (cl) cl.scrollTop = cl.scrollHeight;
+    }
+
+    function insertEmoji(em) {
+      const inp = document.getElementById('chat-input');
+      if (inp) {
+        inp.value += em;
+        inp.focus();
+      }
+    }
+
+    async function sendMessage() {
+      const inp = document.getElementById('chat-input');
+      const text = inp.value.trim();
+      if (!text) return;
+      const now = new Date();
+      const time = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+      sharedState.messages.push({ id: Date.now(), from: currentRole, text, time, media: '', mediaType: '' });
+      inp.value = '';
+      await persistCoupleState();
+      renderMessages();
+    }
+
+    function sendMessageWithMedia(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async e => {
+        const now = new Date();
+        const time = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+        sharedState.messages.push({
+          id: Date.now(),
+          from: currentRole,
+          text: '',
+          time,
+          media: e.target.result,
+          mediaType: file.type
+        });
+        await persistCoupleState();
+        renderMessages();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // =========================================================================
+    // 8. NOTRE JOURNAL (COMMUN + PRIVÉ ISOLÉ PAR AUTHOR_ID)
+    // =========================================================================
+    function renderJournal() {
+      const isPrivate = journalSubTab === 'private';
+      const list = isPrivate ? privateJournalPages : (sharedState.journalCommon || []);
+
+      document.getElementById('tab-journal').innerHTML = `
+        <div class="space-y-4">
+          <div class="flex bg-white border border-rosePoudre rounded-2xl p-1 gap-1">
+            <button onclick="journalSubTab='common'; renderJournal();" class="flex-1 py-2 rounded-xl text-xs font-bold ${!isPrivate ? 'bg-roseSoft text-roseDeep' : 'text-inkSoft'}">Pages communes</button>
+            <button onclick="journalSubTab='private'; renderJournal();" class="flex-1 py-2 rounded-xl text-xs font-bold ${isPrivate ? 'bg-roseSoft text-roseDeep' : 'text-inkSoft'}">Mon espace privé 🔒</button>
+          </div>
+
+          <div class="card-soft rounded-3xl p-4 space-y-2.5">
+            <input id="j-title" type="text" placeholder="Titre de la page..." class="w-full rounded-xl border border-rosePoudre px-3 py-2 text-sm bg-creme/50" />
+            <textarea id="j-text" rows="3" placeholder="${isPrivate ? 'Écris uniquement pour toi (protégé par ton compte)...' : 'Écrire ensemble sur notre journée...'}" class="w-full rounded-xl border border-rosePoudre px-3 py-2 text-sm bg-creme/50"></textarea>
+            <button onclick="addJournalEntry()" class="w-full bg-roseDeep text-white font-bold py-2.5 rounded-xl text-sm">
+              ${isPrivate ? 'Enregistrer dans mon journal privé' : 'Publier dans les pages communes'}
+            </button>
+          </div>
+
+          <div class="space-y-2.5">
+            ${list.length === 0 ? `<div class="card-soft rounded-2xl p-6 text-center text-xs text-inkSoft">${isPrivate ? 'Aucune page privée enregistrée.' : 'Aucune page commune pour le moment.'}</div>` : ''}
+            ${list.map(p => {
+              const dateStr = p.date || (p.created_at ? String(p.created_at).slice(0, 10) : '');
+              const authorLabel = !isPrivate && p.author ? ` · ${profilesMap[p.author]?.name || p.author}` : '';
+              return `
+                <div class="card-soft rounded-2xl p-4">
+                  <div class="flex items-center justify-between gap-2 mb-1">
+                    <h3 class="font-bold text-sm">${p.title || 'Sans titre'}</h3>
+                    <div class="flex items-center gap-2">
+                      <span class="text-[10px] text-inkSoft">${dateStr}${authorLabel}</span>
+                      ${isPrivate ? `<button onclick="removePrivatePage('${p.id}')" class="text-xs text-roseDeep">🗑️</button>` : ''}
+                    </div>
+                  </div>
+                  <p class="text-sm text-inkSoft whitespace-pre-line">${p.content || p.text || ''}</p>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    async function addJournalEntry() {
+      const title = document.getElementById('j-title').value.trim() || 'Sans titre';
+      const content = document.getElementById('j-text').value.trim();
+      if (!content) return showToast('Écris un texte avant d’enregistrer');
+
+      try {
+        if (journalSubTab === 'private') {
+          await addPrivateJournalEntry(title, content);
+          showToast('Page privée enregistrée 🔒');
+        } else {
+          sharedState.journalCommon.unshift({
+            id: Date.now(),
+            author: currentRole,
+            date: new Date().toISOString().slice(0, 10),
+            title,
+            content
+          });
+          await persistCoupleState();
+          showToast('Page commune synchronisée 📖');
+        }
+        renderJournal();
+      } catch (err) {
+        console.error(err);
+        showToast('Erreur lors de l’enregistrement');
+      }
+    }
+
+    async function removePrivatePage(id) {
+      try {
+        await deletePrivateJournalEntry(id);
+        renderJournal();
+        showToast('Page privée supprimée');
+      } catch (err) {
+        showToast('Suppression impossible');
+      }
+    }
+
+    // =========================================================================
+    // PARAMÈTRES & PERSONNALISATION
+    // =========================================================================
+    function openSettingsModal() {
+      const p = profilesMap[currentRole] || profilesMap.samsam;
+      document.getElementById('settings-content').innerHTML = `
+        <div class="card-soft rounded-2xl p-4 space-y-2.5">
+          <h3 class="font-bold text-sm">Mon profil (${p.name})</h3>
+          <input id="set-name" type="text" value="${p.name}" placeholder="Prénom ou surnom" class="w-full rounded-xl border border-rosePoudre px-3 py-2 text-sm bg-creme/50" />
+          <input id="set-bio" type="text" value="${p.bio || ''}" placeholder="Infos personnelles" class="w-full rounded-xl border border-rosePoudre px-3 py-2 text-sm bg-creme/50" />
+          <input id="set-prefs" type="text" value="${p.prefs || ''}" placeholder="Préférences (ex : cinéma, chocolat)" class="w-full rounded-xl border border-rosePoudre px-3 py-2 text-sm bg-creme/50" />
+          <button onclick="saveProfile()" class="w-full bg-roseDeep text-white font-bold py-2 rounded-xl text-xs">Enregistrer mon profil</button>
+        </div>
+
+        <div class="card-soft rounded-2xl p-4 space-y-2.5">
+          <h3 class="font-bold text-sm">Grande photo de couple & fond d’écran</h3>
+          <label class="block text-xs text-inkSoft">Photo de couple (page Notre monde) :</label>
+          <input type="file" accept="image/*" class="w-full text-xs" onchange="uploadVisualImage(event, 'couplePhoto')" />
+          <label class="block text-xs text-inkSoft pt-1">Fond d’écran personnalisé :</label>
+          <input type="file" accept="image/*" class="w-full text-xs" onchange="uploadVisualImage(event, 'wallpaper')" />
+        </div>
+
+        <div class="card-soft rounded-2xl p-4 space-y-2.5">
+          <h3 class="font-bold text-sm">Couleurs de l’interface</h3>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <label class="flex items-center justify-between bg-creme p-2 rounded-xl">
+              <span>Fond</span>
+              <input id="set-bg" type="color" value="${sharedState.theme?.bg || '#FAF6F0'}" />
+            </label>
+            <label class="flex items-center justify-between bg-creme p-2 rounded-xl">
+              <span>Cartes</span>
+              <input id="set-card" type="color" value="${sharedState.theme?.card || '#FFFFFF'}" />
+            </label>
+          </div>
+          <button onclick="saveThemeColors()" class="w-full bg-rosePoudre text-ink font-bold py-2 rounded-xl text-xs">Appliquer les couleurs</button>
+        </div>
+      `;
+      document.getElementById('settings-modal').classList.remove('hidden');
+    }
+
+    function closeSettingsModal() {
+      document.getElementById('settings-modal').classList.add('hidden');
+    }
+
+    async function saveProfile() {
+      const p = profilesMap[currentRole];
+      p.name = document.getElementById('set-name').value.trim() || p.name;
+      p.bio = document.getElementById('set-bio').value.trim();
+      p.prefs = document.getElementById('set-prefs').value.trim();
+      updateHeaderUser();
+      await persistCoupleState();
+      renderMonde();
+      closeSettingsModal();
+      showToast('Profil mis à jour ✨');
+    }
+
+    function uploadVisualImage(event, field) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async e => {
+        sharedState[field] = e.target.result;
+        await persistCoupleState();
+        if (activeTab === 'monde') renderMonde();
+        closeSettingsModal();
+        showToast('Mise à jour enregistrée ❤️');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function saveThemeColors() {
+      sharedState.theme = {
+        bg: document.getElementById('set-bg').value,
+        card: document.getElementById('set-card').value,
+        accent: '#C96F86'
+      };
+      await persistCoupleState();
+      closeSettingsModal();
+      showToast('Couleurs appliquées 🎨');
+    }
+
+    // =========================================================================
+    // DÉMARRAGE & VÉRIFICATION DE SESSION SUPABASE
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', async () => {
+      if (!sbClient) return;
+      try {
+        const { data } = await sbClient.auth.getSession();
+        if (data && data.session && data.session.user) {
+          await onAuthenticated(data.session.user);
+        }
+      } catch (err) {
+        console.warn('Vérification session:', err.message);
+      }
+    });
+  </script>
+</body>
+</html>
